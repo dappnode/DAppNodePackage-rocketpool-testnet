@@ -39,7 +39,7 @@
     {
       "arg": "UPSTREAM_VERSION",
       "repo": "rocket-pool/smartnode",
-      "version": "v1.25.2"
+      "version": "v1.25.4"
     }
   ],
   "version": "0.1.11"
