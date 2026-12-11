@@ -12,17 +12,11 @@ import CopyToClipboardButton from "../Buttons/CopyToClipboardButton";
 import { AppService } from "../../services/AppService";
 import { RocketpoolData } from "../../types/RocketpoolData";
 import { CanRegisterNode } from "../../types/CanRegisterNode";
-import {
-  enoughEthBalance,
-  isValidEthAddress,
-  toEtherString,
-} from "../../utils/Utils";
+import { isValidEthAddress, toEther, toEtherString } from "../../utils/Utils";
 import { NodeCanSetWithdrawalAddress } from "../../types/NodeCanSetWithdrawalAddress";
 import { RocketpoolContext } from "../Providers/Context";
 import { TxResponse } from "../../types/TxResponse";
-import RequiredBalanceInfo from "./RequiredBalanceInfo";
 import "./registerNode.css";
-import MinipoolEthToggle from "./MinipoolEthToggle";
 import TxsLinksBox from "./TxsLinksBox";
 
 interface RegisterNodeProps {
@@ -43,17 +37,14 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
     useState<NodeCanSetWithdrawalAddress>();
   const [addressEntered, setAddressEntered] = useState<string>("");
   const [addressError, setAddressError] = useState<string>("");
-  const [minipoolEth, setMinipoolEth] = useState<8 | 16>(8);
   const { rocketpoolValue, updateRocketpoolValue } =
     React.useContext(RocketpoolContext);
 
-  const minimumRpl8Eth = data?.networkRplPrice?.minPer8EthMinipoolRplStake ?? 0;
-  const minimumRpl16Eth =
-    data?.networkRplPrice?.minPer16EthMinipoolRplStake ?? 0;
-  const minimumRpl = Math.min(minimumRpl8Eth, minimumRpl16Eth);
   const ethBalance = data?.nodeStatus?.accountBalances.eth ?? 0;
   const rplBalance = data?.nodeStatus?.accountBalances.rpl ?? 0;
-  const enoughRpl = rplBalance >= minimumRpl;
+  // One 4 ETH megapool validator plus gas for registration and the deposit.
+  const RECOMMENDED_ETH = 4.1;
+  const enoughEth = toEther(ethBalance) >= RECOMMENDED_ETH;
   const appService = new AppService();
 
   async function fetchData() {
@@ -66,6 +57,8 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
+
+  const addTx = (hash: string) => setTxs((previous) => [...previous, hash]);
 
   const handleRegisterNodeClick = async () => {
     try {
@@ -82,7 +75,7 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
       if (tx.status !== "success") {
         return;
       }
-      setTxs([...txs, tx.txHash]);
+      addTx(tx.txHash);
       var waitResponse = await appService.wait(tx.txHash);
       if (waitResponse.status !== "success") {
         return;
@@ -98,7 +91,7 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
       if (tx.status !== "success") {
         return;
       }
-      setTxs([...txs, tx.txHash]);
+      addTx(tx.txHash);
       waitResponse = await appService.wait(tx.txHash);
       var canSetSmoothingPool =
         await appService.getNodeCanSetSmoothingPoolStatus();
@@ -111,7 +104,7 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
       if (tx.status !== "success") {
         return;
       }
-      setTxs([...txs, tx.txHash]);
+      addTx(tx.txHash);
       waitResponse = await appService.wait(tx.txHash);
     } finally {
       setIsLoading(false);
@@ -232,12 +225,6 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
       <div className="info-container">
         <br />
         <Typography variant="h5">Info</Typography>
-        <div className="minipool-eth-button-group-container">
-          <MinipoolEthToggle
-            minipoolEth={minipoolEth}
-            setMinipoolEth={setMinipoolEth}
-          />
-        </div>
         <div className="rpl-eth-chip-container">
           <Tooltip title="Current RPL price in ETH">
             <Chip
@@ -250,13 +237,10 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
 
         <div>
           <Typography variant="body1">
-            There is a <b>minimum ammount of ETH and RPL</b> required to
-            register a node:
+            Registering costs only gas. Each megapool validator then needs a{" "}
+            <b>4 ETH bond</b>, plus a little ETH for gas (we recommend keeping
+            at least <b>0.1 ETH</b> extra). Staking RPL is optional.
           </Typography>
-        </div>
-        <br />
-        <div>
-          <RequiredBalanceInfo data={data} minipoolEth={minipoolEth} />
         </div>
         <br />
         <Typography variant="body1">
@@ -273,12 +257,9 @@ const RegisterNode: React.FC<RegisterNodeProps> = ({
           <Typography variant="h6">Balances</Typography>
           <Chip
             label={`${toEtherString(ethBalance)} ETH`}
-            color={enoughEthBalance(data?.nodeStatus, data?.networkRplPrice) ? "primary" : "error"}
+            color={enoughEth ? "primary" : "warning"}
           />{" "}
-          <Chip
-            label={`${toEtherString(rplBalance)} RPL`}
-            color={enoughRpl ? "primary" : "error"}
-          />
+          <Chip label={`${toEtherString(rplBalance)} RPL`} />
         </div>
       </div>
     </div>

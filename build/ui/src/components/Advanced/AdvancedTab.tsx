@@ -58,9 +58,11 @@ const AdvancedTab: React.FC<AdvancedTabProps> = (): JSX.Element => {
         <Box width={"40rem"} p={2}>
           <Alert severity="warning" variant="filled">
             <AlertTitle>Advanced Users Only</AlertTitle>
-            This tab is designed for advanced users. It allows sending commands
-            to the rocketpool binary and displays the output obtained. Type --help
-            for a list of available commands.
+            This tab is designed for advanced users. It calls the Smart Node
+            HTTP API directly and shows the raw response. Read commands look
+            like "node status" or "megapool status". Commands that send
+            transactions need an explicit method and parameters, for example
+            "POST node/set-smoothing-pool-status status=true".
           </Alert>
         </Box>
       </div>
@@ -91,7 +93,7 @@ const AdvancedTab: React.FC<AdvancedTabProps> = (): JSX.Element => {
                   fontWeight: "bold",
                 }}
               >
-                rocketpoold-api:~$ {commandHistory[index]}
+                smartnode-api:~$ {commandHistory[index]}
               </pre>
               {typeof line === "object" ? (
                 <JsonView
@@ -127,7 +129,7 @@ const AdvancedTab: React.FC<AdvancedTabProps> = (): JSX.Element => {
           style={{ display: "flex", marginTop: "16px" }}
         >
           <TextField
-            label="Enter Command (Example: node status)"
+            label="Enter command (example: node status)"
             value={command}
             onChange={handleCommandChange}
             fullWidth

@@ -16,6 +16,7 @@ fi
 case $NETWORK in
 "mainnet")
     echo "Mainnet network"
+    SMARTNODE_NETWORK="mainnet"
 
     # Assign proper value to _DAPPNODE_GLOBAL_EXECUTION_CLIENT_MAINNET.
     case $_DAPPNODE_GLOBAL_EXECUTION_CLIENT_MAINNET in
@@ -84,8 +85,10 @@ case $NETWORK in
     esac
 
     ;;
-"testnet")
+"hoodi" | "testnet")
     echo "Hoodi network"
+    # The Smart Node calls Hoodi "testnet"
+    SMARTNODE_NETWORK="testnet"
 
     # https://github.com/dappnode/DAppNodePackage-SSV-Shifu/blob/775dfbc2190b8c3bc7384a2e4c62d83892071001/build/entrypoint.sh#L3
     # Assign proper value to _DAPPNODE_GLOBAL_EXECUTION_CLIENT_HOODI.
@@ -179,7 +182,7 @@ export BEACON_NODE_CLIENT=$_BEACON_NODE_CLIENT
 # BEACON_NODE_API_3500="http://beacon-chain.prysm-hoodi.dappnode:3500"
 # BEACON_NODE_API_4000="http://beacon-chain.prysm-hoodi.dappnode:4000"
 
-NETWORK="${NETWORK}" \
+NETWORK="${SMARTNODE_NETWORK}" \
 EXECUTION_NODE_CLIENT="${EXECUTION_NODE_CLIENT}" \
 BEACON_NODE_CLIENT="${BEACON_NODE_CLIENT}" \
 EXECUTION_LAYER_HTTP="${EXECUTION_LAYER_HTTP}" \
@@ -196,9 +199,16 @@ mkdir -p /rocketpool/data/rewards-trees
 if [ -f "/rocketpool/data/wallet" ]; then
     echo "${INFO} Wallet already created"
 fi
+# Smart Node >= v1.20 no longer has the `rocketpoold api` subcommands. The node
+# password is a plain file in the data folder, so write it before the daemon
+# starts (same file, permissions and length rule as `wallet set-password`).
 if [ ! -f /rocketpool/data/password ]; then
-    echo "${INFO} set-password"
-    /usr/local/bin/rocketpoold --settings /app/rocketpool/user-settings.yml api wallet set-password "${WALLET_PASSWORD}"
+    if [ "${#WALLET_PASSWORD}" -ge 12 ]; then
+        echo "${INFO} Setting the node wallet password"
+        (umask 077 && printf '%s' "${WALLET_PASSWORD}" > /rocketpool/data/password)
+    else
+        echo "${WARN} WALLET_PASSWORD is not set or shorter than 12 characters; the node wallet cannot be created until it is set"
+    fi
 fi
 echo "${INFO} Initializing Rocketpool service"
 exec /usr/local/bin/rocketpoold --settings /app/rocketpool/user-settings.yml node

@@ -9,28 +9,44 @@ import { TxResponse } from "../types/TxResponse";
 import { WaitResponse } from "../types/WaitResponse";
 import { NodeCanSetWithdrawalAddress } from "../types/NodeCanSetWithdrawalAddress";
 import { NodeCanSetSmoothingPool } from "../types/NodeCanSetSmoothingPool";
-import { CanDeposit } from "../types/CanDeposit";
-import { toWei, toWeiString } from "../utils/Utils";
 import { NodeFee } from "../types/NodeFee";
-import { StakeRplApprove } from "../types/StakeRplApprove";
-import { CanStake } from "../types/CanStake";
-import { StakeResponse } from "../types/StakeResponse";
-import { DepositResponse } from "../types/DepositResponse";
 import { NodeRewards } from "../types/NodeRewards";
 import { GetRewardsInfo } from "../types/GetRewardsInfo";
 import { CanClaimRewards } from "../types/CanClaimRewards";
+import { MegapoolStatus } from "../types/MegapoolStatus";
+import { DepositQuote } from "../types/DepositQuote";
+import { DepositResponse } from "../types/DepositResponse";
 import apiBaseUrl, { Config } from "../types/AppConfig";
 import { ImportKeyResponseData } from "../types/ImportKeyResponse";
+
+type Method = "GET" | "POST";
+type Params = Record<string, string | number | boolean>;
+
+const TIMEZONE = "Etc/UTC";
 
 export class AppService {
   public api = axios.create({
     baseURL: apiBaseUrl,
-    // baseURL: "http://localhost:3000",
     timeout: 600000,
     headers: {
       "Content-Type": "application/json",
     },
   });
+
+  // Call a Smart Node HTTP API route (e.g. GET node/status) through the
+  // package API, which adds the daemon's bearer token.
+  private async smartnode<T>(method: Method, path: string, params: Params = {}): Promise<T> {
+    try {
+      const response = await this.api.post(`/api/v1/smartnode`, { method, path, params });
+      return response.data;
+    } catch (error) {
+      // 4xx from the package API still carries a { status, error } body.
+      if (axios.isAxiosError(error) && error.response?.data?.status === "error") {
+        return error.response.data as T;
+      }
+      throw error;
+    }
+  }
 
   public async getVersion(): Promise<string> {
     const response = await this.api.get("/api/v1/version");
@@ -40,191 +56,148 @@ export class AppService {
     const response = await this.api.get(`/api/v1/environment/${key}`);
     return response.data.value;
   }
-  public async runCustomCommand(cmd: string): Promise<string> {
-    const response = await this.api.post(`/api/v1/rocketpool-command-custom`, {
-      cmd: cmd,
-    });
-    return JSON.stringify(response.data);
-  }
-  public async wait(txHash: string): Promise<WaitResponse> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `wait ${txHash}`,
-    });
-    return response.data;
-  }
-  public async getWalletStatus(): Promise<WalletStatus> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: "wallet status",
-    });
-    return response.data;
-  }
-  public async getNodeStatus(): Promise<NodeStatus> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: "node status",
-    });
-    return response.data;
-  }
-  public async walletInit(): Promise<string> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `wallet init`,
-    });
-    return response.data.mnemonic;
-  }
-  public async walletRecover(mnemonic: string): Promise<string> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `wallet recover "${mnemonic}"`,
-    });
-    return response.data.accountAddress;
-  }
-  public async canRegisterNode(): Promise<CanRegisterNode> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-register Etc/UTC`,
-    });
-    return response.data;
-  }
-  public async getNodeSync(): Promise<NodeSync> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node sync`,
-    });
-    return response.data;
-  }
-  public async getNetworkNodeFee(): Promise<NodeFee> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `network node-fee`,
-    });
-    return response.data;
-  }
-  public async getNetworkRplPrice(): Promise<NetworkRplPrice> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `network rpl-price`,
-    });
-    return response.data;
-  }
-  public async nodeRegister(): Promise<TxResponse> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node register Etc/UTC`,
-    });
-    return response.data;
-  }
-  public async getNodeCanSetWithdrawalAddress(address: string): Promise<NodeCanSetWithdrawalAddress> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-set-primary-withdrawal-address ${address} yes`,
-    });
-    return response.data;
-  }
-  public async nodeSetWithdrawalAddress(address: string): Promise<TxResponse> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node set-primary-withdrawal-address ${address} yes`,
-    });
-    return response.data;
-  }
-  public async getNodeCanSetSmoothingPoolStatus(): Promise<NodeCanSetSmoothingPool> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-set-smoothing-pool-status true`,
-    });
-    return response.data;
-  }
-  public async nodeSetSmoothingPoolStatus(): Promise<TxResponse> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node set-smoothing-pool-status true`,
-    });
-    return response.data;
-  }
-  public async getNodeStakeRplAllowance(): Promise<number> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node stake-rpl-allowance`,
-    });
-    return response.data.allowance;
-  }
-  public async getNodeMinipoolStatus(): Promise<MinipoolStatus> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `minipool status`,
-    });
-    return response.data;
-  }
-  public async stakeRplApprove(amount: number): Promise<StakeRplApprove> {
-    const amountWei = toWeiString(amount);
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node stake-rpl-approve-rpl ${amountWei}`,
-    });
-    return response.data;
-  }
-  public async getNodeCanStakeRpl(amount: number): Promise<CanStake> {
-    const amountWei = toWeiString(amount);
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-stake-rpl ${amountWei}`,
-    });
-    return response.data;
-  }
-  public async nodeStakeRpl(amount: number): Promise<StakeResponse> {
-    const amountWei = toWeiString(amount);
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node stake-rpl ${amountWei}`,
-    });
-    return response.data;
-  }
-  public async canDeposit(ethPool: number, nodeFee: number): Promise<CanDeposit> {
-    const amount = toWei(ethPool);
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-deposit ${amount} ${nodeFee} 0 false`,
-    });
-    return response.data;
-  }
-  public async nodeDeposit(ethPool: number, nodeFee: number, useCreditBalance: boolean): Promise<DepositResponse> {
-    const amount = toWei(ethPool);
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node deposit ${amount} ${nodeFee} 0 ${useCreditBalance} false true`,
-    });
-    return response.data;
-  }
-  public async getNodeRewards(): Promise<NodeRewards> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node rewards`,
-    });
-    return response.data;
-  }
-  public async getRewardsInfo(): Promise<GetRewardsInfo> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node get-rewards-info`,
-    });
-    return response.data;
-  }
-  public async getNodeCanClaimRewards(indexes: string): Promise<CanClaimRewards> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-claim-rewards ${indexes}`,
-    });
-    return response.data;
-  }
-  public async getNodeCanClaimAndRestakeRewards(indexes: string, amount: string): Promise<CanClaimRewards> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node can-claim-and-stake-rewards ${indexes} ${amount}`,
-    });
-    return response.data;
-  }
-  public async nodeClaimRewards(indexes: string): Promise<TxResponse> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node claim-rewards ${indexes}`,
-    });
-    return response.data;
-  }
-  public async nodeClaimAndRestakeRewards(indexes: string, amount: string): Promise<TxResponse> {
-    const response = await this.api.post(`/api/v1/rocketpool-command`, {
-      cmd: `node claim-and-stake-rewards ${indexes} ${amount}`,
-    });
+  public async getConfig(): Promise<Config> {
+    const response = await this.api.get(`/api/v1/config`);
     return response.data;
   }
   public async getW3sStatus(): Promise<WaitResponse> {
     const response = await this.api.get(`/api/v1/w3s-status`);
     return response.data;
   }
-  public async getConfig(): Promise<Config> {
-    const response = await this.api.get(`/api/v1/config`);
+
+  // Advanced tab: "node status" (GET node/status), or an explicit
+  // "POST node/set-smoothing-pool-status status=true".
+  public async runCustomCommand(command: string): Promise<string> {
+    const parts = command.trim().split(/\s+/).filter(Boolean);
+    let method: Method = "GET";
+    if (parts[0] && /^(GET|POST)$/i.test(parts[0])) {
+      method = parts.shift()!.toUpperCase() as Method;
+    }
+    let path: string;
+    if (parts[0]?.includes("/")) {
+      path = parts.shift()!;
+    } else {
+      path = parts.splice(0, 2).join("/");
+    }
+    const params: Params = {};
+    for (const part of parts) {
+      const [key, ...rest] = part.split("=");
+      params[key] = rest.join("=");
+    }
+    const response = await this.smartnode<unknown>(method, path, params);
+    return JSON.stringify(response);
+  }
+
+  public async wait(txHash: string): Promise<WaitResponse> {
+    return this.smartnode("GET", "wait", { txHash });
+  }
+
+  // Wallet
+  public async getWalletStatus(): Promise<WalletStatus> {
+    return this.smartnode("GET", "wallet/status");
+  }
+  public async walletInit(): Promise<string> {
+    const response = await this.smartnode<{ mnemonic: string }>("POST", "wallet/init", {
+      derivationPath: "",
+    });
+    return response.mnemonic;
+  }
+  public async walletRecover(mnemonic: string): Promise<string> {
+    const response = await this.smartnode<{ accountAddress: string }>("POST", "wallet/recover", {
+      mnemonic: mnemonic.trim(),
+      skipValidatorKeyRecovery: false,
+      derivationPath: "",
+      walletIndex: 0,
+    });
+    return response.accountAddress;
+  }
+
+  // Node
+  public async getNodeStatus(): Promise<NodeStatus> {
+    return this.smartnode("GET", "node/status");
+  }
+  public async getNodeSync(): Promise<NodeSync> {
+    return this.smartnode("GET", "node/sync");
+  }
+  public async canRegisterNode(): Promise<CanRegisterNode> {
+    return this.smartnode("GET", "node/can-register", { timezoneLocation: TIMEZONE });
+  }
+  public async nodeRegister(): Promise<TxResponse> {
+    return this.smartnode("POST", "node/register", { timezoneLocation: TIMEZONE });
+  }
+  public async getNodeCanSetWithdrawalAddress(address: string): Promise<NodeCanSetWithdrawalAddress> {
+    return this.smartnode("GET", "node/can-set-primary-withdrawal-address", {
+      address,
+      confirm: true,
+    });
+  }
+  public async nodeSetWithdrawalAddress(address: string): Promise<TxResponse> {
+    return this.smartnode("POST", "node/set-primary-withdrawal-address", {
+      address,
+      confirm: true,
+    });
+  }
+  public async getNodeCanSetSmoothingPoolStatus(): Promise<NodeCanSetSmoothingPool> {
+    return this.smartnode("GET", "node/can-set-smoothing-pool-status", { status: true });
+  }
+  public async nodeSetSmoothingPoolStatus(): Promise<TxResponse> {
+    return this.smartnode("POST", "node/set-smoothing-pool-status", { status: true });
+  }
+
+  // Network
+  public async getNetworkNodeFee(): Promise<NodeFee> {
+    return this.smartnode("GET", "network/node-fee");
+  }
+  public async getNetworkRplPrice(): Promise<NetworkRplPrice> {
+    return this.smartnode("GET", "network/rpl-price");
+  }
+
+  // Validators
+  public async getMegapoolStatus(): Promise<MegapoolStatus> {
+    return this.smartnode("GET", "megapool/status", { finalizedState: false });
+  }
+  public async getNodeMinipoolStatus(): Promise<MinipoolStatus> {
+    return this.smartnode("GET", "minipool/status");
+  }
+  public async getDepositQuote(count: number, expressTickets: number): Promise<DepositQuote> {
+    const response = await this.api.get(`/api/v1/megapool/deposit-quote`, {
+      params: { count, expressTickets },
+    });
+    return response.data;
+  }
+  public async megapoolDeposit(count: number, expressTickets: number): Promise<DepositResponse> {
+    const response = await this.api.post(`/api/v1/megapool/deposit`, { count, expressTickets });
     return response.data;
   }
   public async importKey(pubkey: string): Promise<ImportKeyResponseData> {
-    const response = await this.api.post(`/api/v1/minipool/import`, {
-      pubkey: `0x${pubkey}`,
+    const hex = pubkey.replace(/^0x/, "");
+    const response = await this.api.post(`/api/v1/validator/import`, { pubkey: `0x${hex}` });
+    return response.data;
+  }
+
+  // Rewards
+  public async getNodeRewards(): Promise<NodeRewards> {
+    return this.smartnode("GET", "node/rewards");
+  }
+  public async getRewardsInfo(): Promise<GetRewardsInfo> {
+    return this.smartnode("GET", "node/get-rewards-info");
+  }
+  public async getNodeCanClaimRewards(indexes: string): Promise<CanClaimRewards> {
+    return this.smartnode("GET", "node/can-claim-rewards", { indices: indexes });
+  }
+  public async getNodeCanClaimAndRestakeRewards(indexes: string, amount: string): Promise<CanClaimRewards> {
+    return this.smartnode("GET", "node/can-claim-and-stake-rewards", {
+      indices: indexes,
+      stakeAmount: amount,
     });
-    return response;
+  }
+  public async nodeClaimRewards(indexes: string): Promise<TxResponse> {
+    return this.smartnode("POST", "node/claim-rewards", { indices: indexes });
+  }
+  public async nodeClaimAndRestakeRewards(indexes: string, amount: string): Promise<TxResponse> {
+    return this.smartnode("POST", "node/claim-and-stake-rewards", {
+      indices: indexes,
+      stakeAmount: amount,
+    });
   }
 }

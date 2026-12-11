@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Box, Step, StepLabel, Stepper } from "@mui/material";
 import WalletInit from "./WalletInit";
 import RegisterNode from "./RegisterNode";
-import Minipools from "./Minipools";
+import Validators from "./Validators";
 import { RocketpoolContext } from "../Providers/Context";
 import "./setupTab.css";
 
@@ -13,7 +13,7 @@ interface SetupTabProps {
 enum SetupSteps {
   WalletInit = "WalletInit",
   RegisterNode = "RegisterNode",
-  Minipools = "Minipools",
+  Validators = "Validators",
 }
 
 const steps = [
@@ -24,7 +24,7 @@ const steps = [
     label: "Register Node",
   },
   {
-    label: "Minipools",
+    label: "Validators",
   },
 ];
 
@@ -52,7 +52,7 @@ const SetupTab: React.FC<SetupTabProps> = ({
       rocketpoolValue?.walletStatus?.walletInitialized &&
       rocketpoolValue?.nodeStatus?.registered
     ) {
-      handleActiveTab(SetupSteps.Minipools);
+      handleActiveTab(SetupSteps.Validators);
     }
   }, [rocketpoolValue]);
 
@@ -82,7 +82,7 @@ const SetupTab: React.FC<SetupTabProps> = ({
             onRefreshRockpoolData={onRefreshRockpoolData}
           />
         )}
-        {activeStep === "Minipools" && <Minipools data={rocketpoolValue} />}
+        {activeStep === "Validators" && <Validators data={rocketpoolValue} />}
       </Box>
     </div>
   );

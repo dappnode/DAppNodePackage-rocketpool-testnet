@@ -194,14 +194,19 @@ const InfoTab: React.FC<InfoTabProps> = (): JSX.Element => {
               >
                 <div style={{ alignItems: "center", justifyContent: "center" }}>
                   <Typography sx={{ fontWeight: "bold", pb: 2, px: 1 }}>
-                    Minipools
+                    Validators
                   </Typography>
 
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <Typography sx={{ fontSize: 20 }}>
-                      {rocketpoolValue?.nodeStatus?.minipoolCounts?.total}
+                      {rocketpoolValue?.nodeStatus?.megapoolActiveValidatorCount ?? 0}
                     </Typography>
                   </div>
+                  {(rocketpoolValue?.nodeStatus?.minipoolCounts?.total ?? 0) > 0 && (
+                    <Typography variant="body2" sx={{ textAlign: "center" }}>
+                      + {rocketpoolValue?.nodeStatus?.minipoolCounts?.total} legacy minipools
+                    </Typography>
+                  )}
                 </div>
               </Card>
             </Box>
@@ -259,8 +264,14 @@ const InfoTab: React.FC<InfoTabProps> = (): JSX.Element => {
           }
           label="Smoothing pool address"
         />
+        {rocketpoolValue?.nodeStatus?.megapoolDeployed && (
+          <CopyableTextField
+            value={rocketpoolValue?.nodeStatus?.megapoolAddress || ""}
+            label="Megapool address"
+          />
+        )}
         <CopyableTextField
-          value={rocketpoolValue?.nodeStatus?.withdrawalAddress || ""}
+          value={rocketpoolValue?.nodeStatus?.primaryWithdrawalAddress || ""}
           label="Withdrawal address"
         />
       </Typography>

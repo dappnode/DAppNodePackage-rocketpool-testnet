@@ -10,7 +10,6 @@ import {
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { AppService } from "../../services/AppService";
 import { NodeRewards } from "../../types/NodeRewards";
-import { toWei } from "../../utils/Utils";
 import { Config } from "../../types/AppConfig";
 import TxsLinksBox from "../Setup/TxsLinksBox";
 import { CanClaimRewards } from "../../types/CanClaimRewards";

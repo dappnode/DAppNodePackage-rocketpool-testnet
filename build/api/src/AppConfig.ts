@@ -1,5 +1,3 @@
-import shelljs from "shelljs";
-
 interface Config {
   network: string;
   brainAPIUrl: string;
@@ -16,7 +14,7 @@ class AppConfig {
   private config: Config;
 
   private constructor() {
-    const network = shelljs.exec(`echo $NETWORK`).stdout.trim() || "hoodi";
+    const network = process.env.NETWORK || "hoodi";
     const isMainnet = network === "mainnet";
     const w3sSuffix = isMainnet ? "" : "-hoodi";
     const networkPrefix = isMainnet ? "" : "hoodi.";

@@ -1,12 +1,9 @@
 import { Status } from './Status';
+import { Wei } from './Wei';
 
 export interface NetworkRplPrice {
     status: Status;
     error: string;
-    rplPrice: number;
+    rplPrice: Wei;
     rplPriceBlock: number;
-    minPer8EthMinipoolRplStake: number;
-    maxPer8EthMinipoolRplStake: number;
-    minPer16EthMinipoolRplStake: number;
-    maxPer16EthMinipoolRplStake: number;
 }
