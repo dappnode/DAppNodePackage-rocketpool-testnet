@@ -1,21 +1,27 @@
-import { NetworkRplPrice } from "../types/NetworkRplPrice";
-import { NodeStatus } from "../types/NodeStatus";
+import { Wei } from "../types/Wei";
 
-// export function to convert from wei to ether
-export function toWei(ether: number): number {
-  return ether * 10 ** 18;
+// Written as a literal: Babel rewrites `**` to Math.pow, which throws on BigInt.
+const WEI_PER_ETHER = 1000000000000000000n;
+
+// Exact conversion of a wei amount (number or decimal string) to a BigInt.
+export function toBigIntWei(wei?: Wei | null): bigint {
+  if (wei === null || wei === undefined || wei === "") return 0n;
+  if (typeof wei === "number") {
+    return BigInt(Math.trunc(wei));
+  }
+  return BigInt(wei);
 }
 
-export function toWeiString(ether: number): string {
-  return BigInt(ether).toString();
+// Wei -> ether as a JS number, for display and rough comparisons only.
+export function toEther(wei?: Wei | null): number {
+  const value = toBigIntWei(wei);
+  const whole = value / WEI_PER_ETHER;
+  const fraction = value % WEI_PER_ETHER;
+  return Number(whole) + Number(fraction) / 1e18;
 }
 
-export function toEther(wei: number): number {
-  return wei / 10 ** 18;
-}
-
-export function toEtherString(wei: number): string {
-  return toEther(wei).toFixed(4);
+export function toEtherString(wei?: Wei | null, decimals = 4): string {
+  return toEther(wei).toFixed(decimals);
 }
 
 export function shortenAddress(address: string, chars = 4): string {
@@ -28,22 +34,8 @@ export function isValidEthAddress(address: string): boolean {
   return /^0x[a-fA-F0-9]{40}$/.test(address);
 }
 
-export function enoughEthBalance(
-  nodeStatus?: NodeStatus,
-  networkRplPrice?: NetworkRplPrice
-) {
-  const minimum8Eth = 8200000000000000000;
-  const minimum16Eth = 16200000000000000000;
-  const minimumRpl8Eth = networkRplPrice?.minPer8EthMinipoolRplStake ?? 0;
-  const ethBalance = nodeStatus?.accountBalances.eth ?? 0;
-  const rplBalance = nodeStatus?.accountBalances.rpl ?? 0;
-  const is8EthPool = rplBalance >= minimumRpl8Eth;
-  return is8EthPool ? ethBalance >= minimum8Eth : ethBalance >= minimum16Eth;
-}
-
-export function ethBalanceGreaterThanMinStake(ethBalance: number): boolean {
-  const minStake = BigInt(32 * 10 ** 18);
-  return BigInt(ethBalance) > minStake;
+export function ethBalanceGreaterThanMinStake(ethBalance: Wei): boolean {
+  return toBigIntWei(ethBalance) > 32n * WEI_PER_ETHER;
 }
 
 export const escapeNewLine = (text: string) => text.replace(/(\\n)/g, "\n");

@@ -3,13 +3,13 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import AddIcon from "@mui/icons-material/Add";
 import { Config } from "../../types/AppConfig";
 
-function MinipoolActions({
+function ValidatorActions({
   config,
-  onAddMinipoolClick,
+  onAddValidatorsClick,
   isLoading,
 }: {
   config?: Config
-  onAddMinipoolClick: (add: boolean) => void;
+  onAddValidatorsClick: () => void;
   isLoading: boolean;
 }) {
   return (
@@ -19,9 +19,9 @@ function MinipoolActions({
           disabled={isLoading}
           variant="contained"
           endIcon={<AddIcon />}
-          onClick={() => onAddMinipoolClick(true)}
+          onClick={onAddValidatorsClick}
         >
-          Add Minipool
+          Add validators
         </Button>
       </div>
       <div className="button-container">
@@ -52,4 +52,4 @@ function MinipoolActions({
   );
 }
 
-export default MinipoolActions;
+export default ValidatorActions;

@@ -1,41 +1,41 @@
 import { Status } from './Status';
+import { Wei } from './Wei';
 
 export interface NodeStatus {
   status: Status;
   error: string;
   accountAddress: string;
   accountAddressFormatted: string;
-  withdrawalAddress: string;
-  withdrawalAddressFormatted: string;
-  pendingWithdrawalAddress: string;
-  pendingWithdrawalAddressFormatted: string;
+  primaryWithdrawalAddress: string;
+  primaryWithdrawalAddressFormatted: string;
+  pendingPrimaryWithdrawalAddress: string;
+  pendingPrimaryWithdrawalAddressFormatted: string;
   registered: boolean;
   trusted: boolean;
   timezoneLocation: string;
   accountBalances: Balances;
-  withdrawalBalances: Balances;
-  rplStake: number;
-  effectiveRplStake: number;
-  minimumRplStake: number;
-  maximumRplStake: number;
-  collateralRatio: number;
-  votingDelegate: string;
-  votingDelegateFormatted: string;
-  isAtlasDeployed: boolean;
+  totalRplStake: Wei;
+  rplStakeMegapool: Wei;
+  rplStakeLegacy: Wei;
+  creditBalance: Wei;
   minipoolLimit: number;
   minipoolCounts: MinipoolCounts;
   isFeeDistributorInitialized: boolean;
   feeRecipientInfo: FeeRecipientInfo;
-  feeDistributorBalance: number;
+  feeDistributorBalance: Wei;
   penalizedMinipools: PenalizedMinipools;
   snapshotResponse: SnapshotResponse;
+  megapoolDeployed: boolean;
+  megapoolAddress: string;
+  megapoolActiveValidatorCount: number;
+  expressTicketCount: number;
 }
 
 export interface Balances {
-  eth: number;
-  reth: number;
-  rpl: number;
-  fixedSupplyRpl: number;
+  eth: Wei;
+  reth: Wei;
+  rpl: Wei;
+  fixedSupplyRpl: Wei;
 }
 
 export interface FeeRecipientInfo {
